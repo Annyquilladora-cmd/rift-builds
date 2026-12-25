@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Builds</title>
+<meta name="claude:search" content="Rift Builds é uma calculadora de builds para o jogo RiftStream. Você importa o personagem pelo nick ou monta à mão, pinta gemas nos engastes com um pincel, aplica as trocas sugeridas e vê a FC e o DPS mudarem na hora. Abas separam a build, a comparação de conjuntos da classe e o plano de atributos por ouro. Visual escuro em roxo, parecido com um painel de jogo.">
+<style>
+:root{color-scheme:dark;--bg:#110d22;--bg2:#171230;--card:#1c1638;--card2:#251e48;--line:#342b62;--ink:#efeaff;--muted:#a8a1cc;--gold:#ffc93c;--acc:#ffb02e;--acc2:#ff9416;--good:#6be08a;--bad:#ff5d6c;--blue:#8fd3ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:140px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}
+h2{font-size:18px}
+h3{font-size:15px}
+p{margin:0}
+small,.mut{color:var(--muted)}
+small{font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+input,select,textarea{background:#0f0b20;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;min-height:44px}
+textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:#5a4da0}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1d1200}
+.btn.pri:hover{background:var(--acc2)}
+.btn.on{border-color:var(--gold);color:var(--gold)}
+.btn.mini{min-height:34px;padding:4px 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.up{color:var(--good)}.down{color:var(--bad)}
+/* topo */
+header{background:var(--bg2);border-bottom:1px solid var(--line);padding:14px 0}
+.topo{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.logo{font:700 26px/1 Silkscreen,monospace;letter-spacing:.5px}
+.logo small{display:block;font:400 13px Inter,sans-serif;color:var(--muted);letter-spacing:0;margin-top:4px}
+.imp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.imp input{width:200px}
+.msg{font-size:14px;color:var(--muted);margin-top:8px}
+.msg.erro{color:#ffb4bb}
+details.mais{margin-top:8px}
+details.mais summary{cursor:pointer;color:var(--muted);font-size:14px}
+details.mais .cx{display:grid;gap:8px;margin-top:8px;max-width:760px}
+/* barra fixa */
+.barra-fixa{position:sticky;top:0;z-index:20;background:rgba(17,13,34,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.resumo{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 0}
+.num{display:grid;line-height:1.1}
+.num span{font-size:12px;color:var(--muted)}
+.num b{font:800 22px/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.num b.fc{color:var(--gold);font-size:26px}
+.num small{font-size:12px;font-weight:600}
+.letra{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 24px Silkscreen,monospace;border:2px solid var(--gold);color:var(--gold);background:var(--card2);flex:none}
+.resumo .acoes{margin-left:auto}
+nav.abas{display:flex;gap:4px;overflow-x:auto}
+nav.abas a{flex:0 0 auto;padding:10px 16px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav.abas a.on{color:var(--ink);border-color:var(--gold)}
+main{padding:18px 0 40px}
+.vista{display:none}.vista.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card>h2{margin-bottom:10px}
+.dica-topo{font-size:14px;color:var(--muted);margin:0 0 12px}
+/* build */
+.build{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.col{display:grid;gap:18px}
+.build{align-items:stretch}.col{align-content:start}.col-pincel{position:relative}
+.boneco{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.boneco>.linha{grid-column:1/-1}
+.heroi{grid-column:1/-1;display:grid;justify-items:center;gap:2px;padding:10px;border-radius:16px;border:1px solid var(--line);
+ background:radial-gradient(circle at 50% 55%,rgba(143,211,255,.16),transparent 62%),linear-gradient(180deg,#2a2150,#1a1433)}
+.heroi canvas{width:160px;height:160px;image-rendering:pixelated}
+.heroi small{color:var(--muted)}
+.heroi-fc{font-weight:800;color:var(--gold);font-size:15px}
+@media(min-width:1180px){
+ .boneco{grid-template-columns:minmax(0,1fr) 200px minmax(0,1fr);grid-template-areas:"top top top" "w h e" "a h r"}
+ .boneco>.linha{grid-area:top}.heroi{grid-area:h;grid-column:auto;align-content:center}
+ .s-weapon{grid-area:w}.s-helmet{grid-area:e}.s-armor{grid-area:a}.s-ring{grid-area:r}
+ .heroi canvas{width:192px;height:192px}
+}
+canvas.spr{image-rendering:pixelated;display:block}
+.peca{display:flex;gap:10px;align-items:center}
+.icone{flex:0 0 auto;width:58px;height:58px;display:grid;place-items:center;border-radius:12px;background:#140f24;border:2px solid var(--r,var(--line));padding:0}
+.icone:hover{outline:2px solid var(--gold);outline-offset:2px}
+.trio{display:flex;gap:4px;margin-bottom:4px}
+.trio canvas{background:#140f24;border-radius:8px;padding:2px}
+.slot{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start}
+.slot-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.slot-cab .lugar{font-size:13px;color:var(--muted)}
+.nv-peca{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.nv-peca input{width:84px;min-height:38px;padding:4px 8px;text-align:right;font-weight:700;color:var(--gold)}
+.slot .nome{font-weight:700;font-size:15px;line-height:1.25;background:none;border:0;padding:0;text-align:left}
+.slot .nome:hover{text-decoration:underline}
+.gemas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:4px}
+.gema{position:relative;aspect-ratio:1;max-width:44px;width:100%;border-radius:50%;border:2px solid var(--c);background:radial-gradient(circle,#2c2452,#140f24);color:var(--muted);font:700 14px Silkscreen,monospace;display:grid;place-items:center;padding:0}
+.gema canvas{width:78%;height:78%}
+.gema i{position:absolute;right:-4px;bottom:-4px;font:700 10px/1 Silkscreen,monospace;font-style:normal;color:#140f24;background:var(--c);border-radius:6px;padding:2px 3px}
+.gema.vazia{background:transparent;border:2px dashed #5a4f93;color:var(--muted)}
+.gema:hover{outline:2px solid var(--gold);outline-offset:2px}
+.gema.flash{outline:3px solid var(--good);outline-offset:2px}
+.slot-pe{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* pincel */
+.pincel{position:sticky;top:132px}
+.paleta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tinta{background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:10px 8px;display:grid;justify-items:center;gap:4px;text-align:center;min-height:76px}
+.tinta.on{border-color:var(--gold);background:var(--card2)}
+.bola{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid rgba(255,255,255,.2)}
+.bola.borracha{background:repeating-linear-gradient(45deg,#3a3166 0 4px,#231d42 4px 8px)}
+.tinta small{font-size:12px;line-height:1.25}
+.tiers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.tiers .btn{padding:4px 0;min-height:40px;font-size:14px}
+.efeito{font-size:13px;color:var(--muted);margin-top:8px;min-height:2.6em}
+.roll{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+.roll input{flex:1;min-height:auto;padding:0;accent-color:var(--gold)}
+/* sugestões */
+.lista{display:grid;gap:8px}
+.sug{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px}
+.ponto{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);vertical-align:-1px;margin:0 3px}
+.sug b.up{font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat span{display:block;font-size:12px;color:var(--muted)}
+.stat b{font-size:17px}
+.stat small{display:block;font-size:12px}
+.bonus{display:grid;gap:6px;margin-top:10px;font-size:14px}
+ul.alertas{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+ul.alertas li{padding:8px 10px;border-radius:10px;background:var(--bg2);border-left:3px solid var(--blue);font-size:14px}
+ul.alertas li.aviso{border-color:var(--acc)}ul.alertas li.dica{border-color:var(--good)}
+details.sec summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary::after{content:"Mostrar";font-weight:500;font-size:13px;color:var(--muted)}
+details.sec[open] summary::after{content:"Esconder"}
+/* conjuntos */
+.sets{display:grid;gap:8px}
+.recs{display:grid;gap:14px}
+.recs h3{margin:0 0 6px;font-size:15px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.rec.atual{border-color:var(--good)}
+.tier{display:inline-block;min-width:28px;text-align:center;font-weight:800;border-radius:6px;padding:1px 6px;font-size:12px;background:var(--bg);border:1px solid var(--line)}
+.tier.Sp{color:#ffd06a;border-color:#ffd06a}.tier.S{color:#8fd3ff;border-color:#8fd3ff}.tier.A{color:#6be08a}.tier.B{color:var(--muted)}
+.passos{padding-left:20px;display:grid;gap:12px;line-height:1.5}
+.passos .tab{margin-top:8px}
+.set{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.set.atual{border-color:var(--good)}
+.barra{height:10px;border-radius:6px;background:#0f0b20;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.set .nums{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:4px}
+/* atributos */
+.tab{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+th{color:var(--muted);font-weight:600;font-size:13px}
+tr.melhor td{color:var(--good);font-weight:700}
+td input{width:80px;min-height:38px;padding:6px 8px;text-align:right}
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.campos label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.dupla{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:980px}
+.chk{display:flex;gap:6px;align-items:center}
+.chk input{min-height:auto;width:18px;height:18px;accent-color:var(--gold)}
+/* janela */
+.fundo{position:fixed;inset:0;background:rgba(5,3,14,.72);z-index:50;display:none;place-items:center;padding:16px}
+.fundo.on{display:grid}
+.janela{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:12px}
+.janela-cab{display:flex;justify-content:space-between;gap:10px;align-items:center}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);background:var(--bg2);padding:20px 0}
+footer p{margin:4px 0;max-width:90ch}
+@media(max-width:980px){.build,.dupla{grid-template-columns:minmax(0,1fr)}.pincel{position:static}}
+@media(max-width:620px){
+ nav.abas a{padding:10px 11px;font-size:14px}
+ .boneco{grid-template-columns:minmax(0,1fr)}
+ .imp input{width:100%}
+ .resumo{gap:8px 16px}.num b{font-size:18px}.num b.fc{font-size:21px}.letra{width:40px;height:40px;font-size:20px}
+ .resumo .acoes{margin-left:0;width:100%}
+ .pincel{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:30;border-radius:16px 16px 0 0;padding:10px 12px;border-bottom:0;box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+ .pincel .paleta{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .pincel .tinta{min-height:0;padding:6px 2px}
+ .pincel .tinta small,.pincel .efeito,.pincel .roll,.pincel h2,.pincel .dica-topo{display:none}
+ .pincel .tiers{margin-top:6px}
+ main{padding-bottom:150px}
+ .set{grid-template-columns:minmax(0,1fr) auto}.set .barras{grid-column:1/-1;grid-row:2}
+ .sug{grid-template-columns:minmax(0,1fr) auto}.sug .btn{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){.btn,.tinta,.slot{transition:border-color .15s,background .15s}}
+
+/* ===== Tema das referências: cores e fonte do painel do jogo ===== */
+:root{--bg:#130e2f;--bg2:#151134;--card:#1a1440;--card2:#251f48;--line:#2c264f;--line2:#363251;--ink:#e8e8f8;--muted:#9890c8;--gold:#ffd23f;--acc:#ffca39;--acc2:#ffa620;--good:#4ade80;--bad:#f84858;--blue:#78e0f8;--roxo:#483888;--fonte:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif}
+body{font:14px/1.45 var(--fonte);background:var(--bg)}
+button,input,select,textarea{font-family:var(--fonte)}
+h2{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+h2::before{content:"";width:6px;height:6px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg) translateY(-2px);margin:0 4px 0 2px;flex:none}
+#jTit::before{content:none}
+h3{font-size:13px;font-weight:700}
+small{font-size:12px}
+.dica-topo{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+header{background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font:800 22px/1 var(--fonte);letter-spacing:3px;text-transform:uppercase;color:var(--ink)}
+.logo small{font:400 12px var(--fonte);letter-spacing:0;text-transform:none}
+.barra-fixa{background:rgba(19,14,47,.95)}
+.num span{font-size:12px}
+.num b{font:700 20px/1.1 var(--fonte)}
+.num b.fc{color:var(--gold);font-size:24px}
+.letra{font:800 22px var(--fonte);border-radius:10px;background:var(--card)}
+nav.abas a{font-weight:700;font-size:14px}
+/* campos */
+input,select,textarea{background:#0b0820;border:1px solid var(--line);border-radius:8px;font-size:14px;min-height:38px;padding:6px 10px}
+/* botões: laranja em degradê como "Analisar meus itens"; secundários como as pílulas de gema */
+.btn{background:var(--card2);border:1px solid #2d264e;border-radius:999px;min-height:38px;padding:6px 14px;font-weight:700;font-size:13px}
+.btn:hover{border-color:#5a4fa0;background:#2c2554}
+.btn.mini{min-height:32px;font-size:12.5px;padding:4px 12px}
+.btn.pri,#bImp{background:linear-gradient(90deg,#ffca39,#ffa620);border:0;border-radius:10px;color:#2a1600;box-shadow:0 2px 10px rgba(255,166,32,.25)}
+.btn.pri:hover,#bImp:hover{background:linear-gradient(90deg,#ffd658,#ffb23a)}
+.btn.on{border-color:var(--gold);color:var(--gold);background:#2a2350}
+/* peças e cards internos */
+.slot{background:var(--bg2);border:1px solid var(--line2);border-radius:12px}
+.slot-cab .lugar{font-size:12px}
+.slot .nome{font-size:14px}
+.heroi{background:radial-gradient(circle at 50% 55%,rgba(120,224,248,.10),transparent 60%),#151034;border-color:var(--line2)}
+.heroi-fc{font-size:17px;color:var(--gold)}
+.icone{background:#0b0820}
+.gema i{font:800 10px/1 var(--fonte)}
+.gema.vazia{border-color:#4a4280;font:700 14px var(--fonte)}
+.nv-peca input{min-height:34px;font-size:14px}
+/* pincel */
+.tinta{background:var(--bg2);border:1px solid var(--line2);border-radius:12px}
+.tinta.on{border-color:var(--gold);background:#231c4a}
+/* conjuntos e anéis como os cards de set da referência */
+.set,.rec{background:#201a45;border:1px solid var(--line);border-radius:10px}
+.set.atual,.rec.atual{border-color:var(--good)}
+.barra{background:#0b0820}
+/* tabelas: cabeçalho lilás em caixa alta */
+th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+td,th{border-color:var(--line)}
+tr.melhor td{background:rgba(74,222,128,.07)}
+details summary{font-weight:700}
+.tier{font-family:var(--fonte)}
+footer{border-color:var(--line)}
+@media(max-width:620px){input,select,textarea{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="topo">
+   <div class="logo">Rift Builds<small>Calculadora de builds do RiftStream</small></div>
+   <form class="imp" id="fImp">
+    <input id="nick" placeholder="Nick (Twitch) ou kick:nick" autocomplete="off" aria-label="Nick do personagem">
+    <select id="clsImp" aria-label="Classe"><option value="archer">Arqueiro</option><option value="warrior">Guerreiro</option><option value="cleric">Clérigo</option></select>
+    <button class="btn pri" id="bImp" type="submit">Importar</button>
+   </form>
+  </div>
+  <div class="msg" id="msgImp"></div>
+  <details class="mais" id="cola">
+   <summary>Mais opções: colar perfil ou começar uma build em branco</summary>
+   <div class="cx">
+    <small>Se o botão Importar não conseguir acessar a API, abra este link, copie tudo e cole abaixo: <a id="linkApi" href="#" target="_blank" rel="noopener"></a></small>
+    <textarea id="jsonPerfil" aria-label="Perfil colado"></textarea>
+    <div class="linha">
+     <button class="btn" id="bCola" type="button">Carregar perfil colado</button>
+     <button class="btn" id="bBranco" type="button">Build em branco da classe escolhida</button>
+    </div>
+   </div>
+  </details>
+ </div>
+</header>
+
+<div class="barra-fixa">
+ <div class="wrap">
+  <div class="resumo" id="resumo"></div>
+  <nav class="abas" aria-label="Seções">
+   <a href="#build" data-aba="build">Build e gemas</a>
+   <a href="#conjuntos" data-aba="conjuntos">Conjuntos</a>
+   <a href="#aneis" data-aba="aneis">Anéis</a>
+   <a href="#atributos" data-aba="atributos">Atributos e ouro</a>
+   <a href="#evolucao" data-aba="evolucao">Evolução</a>
+  </nav>
+ </div>
+</div>
+
+<main class="wrap">
+ <section class="vista" id="v-build">
+  <div class="build">
+   <div class="col">
+    <div class="card">
+     <h2>🧙 Equipamento e gemas</h2>
+     <p class="dica-topo">Escolha uma gema no pincel e clique nos engastes para colocar. Clique no nome da peça para trocar conjunto, nível ou raridade.</p>
+     <div class="boneco" id="boneco"></div>
+    </div>
+    <div class="card">
+     <h2>🔁 Trocas que mais rendem</h2>
+     <p class="dica-topo" id="sugIntro"></p>
+     <div class="lista" id="sugs"></div>
+    </div>
+    <div class="card">
+     <details class="sec" id="secAva" open>
+      <summary>📈 Avaliação e dicas</summary>
+      <div id="ava" style="margin-top:12px"></div>
+     </details>
+    </div>
+    <div class="card">
+     <details class="sec" id="secAtr">
+      <summary>📜 Atributos da build</summary>
+      <div id="res" style="margin-top:12px"></div>
+     </details>
+    </div>
+   </div>
+   <div class="col-pincel">
+    <div class="card pincel" id="pincel"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="vista" id="v-conjuntos">
+  <div class="card">
+   <h2>🧩 Qual conjunto rende mais para você?</h2>
+   <p class="dica-topo">Cada conjunto da classe calculado com os seus níveis de peça e as suas gemas. O anel não muda. Clique em Simular para equipar e depois ajuste o nível de cada peça.</p>
+   <div class="sets" id="sets"></div>
+  </div>
+ </section>
+
+ <section class="vista" id="v-aneis">
+  <div class="dupla">
+   <div class="card">
+    <h2>💍 Melhores anéis para <span id="anCls"></span></h2>
+    <p class="dica-topo">Escolha pelo uso: farm, Raid ou grupo. As passivas (explosão, raio, buff de grupo, renascer) não entram no FC, por isso cada anel tem também a nota de utilidade.</p>
+    <div class="recs" id="anRec"></div>
+   </div>
+   <div class="card">
+    <h2>📊 Ranking na sua build</h2>
+    <p class="dica-topo" id="anIntro"></p>
+    <div id="anRank"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="vista" id="v-atributos">
+  <div class="dupla">
+   <div class="card">
+    <h2>💪 Qual atributo subir</h2>
+    <p class="dica-topo" id="atrIntro"></p>
+    <div class="tab"><table id="tabAtr"></table></div>
+   </div>
+   <div class="card" id="plano"></div>
+  </div>
+ </section>
+
+ <section class="vista" id="v-evolucao">
+  <div class="dupla">
+   <div class="card">
+    <h2>⚗️ Como conseguir peças de nível alto</h2>
+    <p class="dica-topo">O nível da peça é o que mais pesa nos atributos e nas gemas. O caminho é Alquimia, Forja e Aprimorar, nessa ordem.</p>
+    <ol class="passos">
+     <li><b>Suba a Alquimia até o nível 7.</b> A partir dele, todo item criado sai entre o nível <b>250 e 330</b>, em qualquer raridade.
+      <div class="tab"><table id="tabAlq"></table></div></li>
+     <li><b>Crie peças Comuns e Incomuns na Alquimia</b> (5 fragmentos iguais viram 1 peça). Como toda raridade sai na mesma faixa de 250 a 330, vale começar pelas mais baratas e ganhar nível em cada forja.</li>
+     <li><b>Forje para a próxima raridade sempre com as peças de nível mais alto.</b> A forja usa 4 peças e o resultado sai entre <b>115% e 130% do nível médio</b> delas. Uma peça fraca puxa a média para baixo. Com sorte nas forjas, a sequência termina num <b>Celestial nível 900+</b>.</li>
+     <li><b>Recicle todo o resto na Alquimia</b>, principalmente as Comuns: viram fragmentos e EXP de Alquimia, que alimentam o próximo ciclo.</li>
+     <li><b>Guarde as peças de nível alto das outras raridades para Aprimorar.</b> Ao aprimorar uma peça que você já usa (até 30 peças do mesmo tipo por vez), o EXP vem da raridade <b>e do nível</b> da peça destruída. Peça de nível alto faz o seu set subir bem mais rápido.</li>
+     <li><b>Gemas na ordem certa:</b> <b class="up">Prismática (T6) no Celestial</b> e <b>Suprema (T5) no Arcano</b>. A Prismática é rara: no Arcano ela rende menos e você vai querer tirá-la quando o Celestial chegar.</li>
+    </ol>
+   </div>
+   <div class="card">
+    <h2>🔨 Calculadora de forja</h2>
+    <p class="dica-topo">Informe o nível médio das 4 peças que vai usar e a raridade delas. A tabela mostra o nível esperado em cada forja até o Celestial.</p>
+    <div class="linha">
+     <label class="linha mut">Nível médio <input id="fjNv" type="number" min="1" max="2000" style="width:100px"></label>
+     <label class="linha mut">Raridade das peças <select id="fjRar"></select></label>
+    </div>
+    <div class="tab" style="margin-top:10px"><table id="tabForja"></table></div>
+    <p class="mut" style="font-size:13px">"Azar" é 115% em todas as forjas, "Sorte" é 130%. Cada falha soma Gelo: +2 pontos de chance na próxima tentativa da mesma peça, até +10. O Pergaminho de Sorte soma +10 pontos. A regra de nível vem do riftinfos para as forjas de Imortal, Arcano e Celestial; abaixo de Lendário é só uma projeção.</p>
+   </div>
+  </div>
+ </section>
+</main>
+
+<div class="fundo" id="fundo" role="dialog" aria-modal="true" aria-labelledby="jTit">
+ <div class="janela" id="janela"></div>
+</div>
+
+<footer>
+ <div class="wrap">
+  <p><b>Rift Builds</b> é feito por fã e não tem ligação oficial com o RiftStream.</p>
+  <p>Fórmulas de atributos, gemas, conjuntos, FC e DPS: <a href="https://github.com/Nandosts/riftinfos" target="_blank" rel="noopener">riftinfos</a> (licença ISC). A pixel art de itens, gemas e personagem pertence ao RiftStream e é desenhada pelo sprites.js do riftinfos. Peças marcadas "estimado" usam as curvas do riftinfos; as importadas usam os valores reais do jogo. Custo de atributo estimado: 159,61 × 1,07^nível, calibrável na aba Atributos.</p>
+ </div>
+</footer>
+
+<script src="engine/sprites.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
